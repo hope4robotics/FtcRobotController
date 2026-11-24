@@ -7,10 +7,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.Launch;
 import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 
 abstract class AutoParkRoute extends LinearOpMode {
-    private static final double DRIVE_POWER = 0.5;
-    private static final long RIGHT_DURATION_MS = 1_000;
-    private static final long BACK_DURATION_MS = 500;
-    private static final long LAUNCH_DURATION_MS = 7_000;
+
 
     private final MecanumDrive drive = new MecanumDrive();
     private final Intake intake = new Intake();
@@ -38,22 +35,40 @@ abstract class AutoParkRoute extends LinearOpMode {
             return;
         }
         drive.resetHeading();
-        if (launchBeforeParking) {
-            showStep("Launch for 7 s");
-            launcher.launchForMS(LAUNCH_DURATION_MS, intake, this);
-        }
-
-        if (opModeIsActive()) {
-            showStep("Drive field right for 1 s");
-            drive.driveFieldRelativeForMS(0, fieldDirectionSign * DRIVE_POWER, 0,
-                    RIGHT_DURATION_MS, this);
-        }
-        if (opModeIsActive()) {
-            showStep("Drive field back for 0.5 s");
-            drive.driveFieldRelativeForMS(-fieldDirectionSign * DRIVE_POWER, 0, 0,
-                    BACK_DURATION_MS, this);
-        }
+        runRoute();
         showStep(isStopRequested() ? "Stopped" : "Park route complete");
+    }
+
+    protected abstract void runRoute();
+
+    protected enum Direction {
+        RIGHT(0, 1), BACK(-1, 0);
+
+        final double forward;
+        final double strafe;
+
+        Direction(double forward, double strafe) {
+            this.forward = forward;
+            this.strafe = strafe;
+        }
+    }
+
+    // Directions use the common field frame, including Plan B's opposite starting pose.
+    protected final void move(Direction direction, double power, double seconds) {
+        if (opModeIsActive()) {
+            showStep(String.format("Move %s at %.0f%% for %.1f s",
+                    direction.name(), power * 100, seconds));
+            drive.driveFieldRelativeForMS(fieldDirectionSign * direction.forward * power,
+                    fieldDirectionSign * direction.strafe * power, 0,
+                    Math.max(0, Math.round(seconds * 1000)), this);
+        }
+    }
+
+    protected final void launchFor(double seconds) {
+        if (opModeIsActive()) {
+            showStep(String.format("Launch for %.1f s", seconds));
+            launcher.launchForMS(Math.max(0, Math.round(seconds * 1000)), intake, this);
+        }
     }
 
     private void showStep(String step) {

@@ -8,6 +8,8 @@ import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.Intake;
+import org.firstinspires.ftc.teamcode.mechanisms.Launch;
+import java.util.Locale;
 import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 
 import java.io.File;
@@ -19,15 +21,22 @@ import java.nio.charset.StandardCharsets;
 @Autonomous(name = "AutoTesting", group = "BioBuzz")
 public class AutoTesting extends LinearOpMode {
     private static final long TELEMETRY_INTERVAL_NS = 100_000_000L;
-    private static final int TEST_HEADING_DEGREES = -10;
-    private static final double MOVE_POWER = 0.10;
-    private static final long MOVE_DURATION_MS = 1_000;
-    private static final long SETTLE_DURATION_MS = 300;
-    private static final long TURN_TIMEOUT_MS = 2_000;
-    private static final int MAX_TURN_ATTEMPTS = 3;
+    // Team settings. Power is from 0 to 1. Times are in seconds.
+    private static final double LAUNCH_SECONDS = 7.0;
+    private static final double BACK_HEADING_DEGREES = -15.0;
+    private static final double TURN_TIMEOUT_SECONDS = 2.0;
+    private static final double BACK_POWER = 0.10;
+    private static final double BACK_SECONDS = 1.5;
+    private static final double FORWARD_LEFT_POWER = 0.20;
+    private static final double FORWARD_LEFT_SECONDS = 1.0;
+    private static final double LEFT_POWER = 0.50;
+    private static final double LEFT_SECONDS = 2.0;
+    private static final double START_HEADING_DEGREES = 0.0;
 
     private final MecanumDrive drive = new MecanumDrive();
     private final Intake intake = new Intake();
+    private final Launch launcher = new Launch();
+    private String lastTurnResult = "Waiting for first turn";
     private long lastTelemetryTimeNs;
     private long testStartNs;
     private StringBuilder samples;
@@ -37,6 +46,7 @@ public class AutoTesting extends LinearOpMode {
     public void runOpMode() {
         drive.init(hardwareMap);
         intake.init(hardwareMap);
+        launcher.init(hardwareMap);
         intake.intakeOff();
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         updateTelemetry();
@@ -53,65 +63,92 @@ public class AutoTesting extends LinearOpMode {
                 + "Drive front right velocity (ticks/s),Drive back right velocity (ticks/s)\n");
         String result = "Test interrupted";
         try {
-            if (!turnAndSettle(TEST_HEADING_DEGREES)) {
-                result = "Test stopped before field-back move: -10 degrees not reached";
-                return;
-            }
-            if (!opModeIsActive()) {
-                return;
-            }
-            intake.intakeOn();
-            try {
-                if (!moveFieldRelative("Field back with intake", -MOVE_POWER)) {
-                    return;
-                }
-            } finally {
-                intake.intakeOff();
-            }
-            if (!turnAndSettle(TEST_HEADING_DEGREES)) {
-                result = "Test stopped before return: -10 degrees not reached";
-                return;
-            }
-            if (!moveFieldRelative("Field return", MOVE_POWER)) {
-                return;
-            }
-            result = turnAndSettle(0)
-                    ? "Field-relative test complete"
-                    : "Moves complete: starting heading not reached";
+            result = runRoute() ? "Route complete" : "Route interrupted";
         } finally {
             drive.drive(0, 0, 0);
+            intake.intakeOff();
             showStep(isStopRequested() ? "Stopped" : result);
             saveSamples();
         }
     }
 
-    private boolean moveFieldRelative(String step, double forwardPower) {
+    // After Start, yaw resets to 0 degrees before these seven steps run.
+    // Field-forward points toward the robot's starting left side.
+    private boolean runRoute() {
+        // 1. Launch for 7 seconds.
+        launchFor(LAUNCH_SECONDS);
+
+        // 2. Turn clockwise to -15 degrees, allowing up to 2 seconds.
+        if (!turnToAngle(BACK_HEADING_DEGREES, TURN_TIMEOUT_SECONDS)) {
+            return false;
+        }
+
+        // 3. Drive field-back at 10% power for 1.5 seconds, holding -15 degrees.
+        if (!driveFieldBack(BACK_POWER, BACK_SECONDS, BACK_HEADING_DEGREES)) {
+            return false;
+        }
+
+        // 4. Turn back to the starting heading, allowing up to 2 seconds.
+        if (!turnToAngle(START_HEADING_DEGREES, TURN_TIMEOUT_SECONDS)) {
+            return false;
+        }
+
+        // 5. Drive field-forward-left at 20% power for 1 second.
+        move(Direction.FORWARD_LEFT, FORWARD_LEFT_POWER, FORWARD_LEFT_SECONDS);
+
+        // 6. Drive field-left at 50% power for 2 seconds.
+        move(Direction.LEFT, LEFT_POWER, LEFT_SECONDS);
+
+        // 7. Turn back to the starting heading, allowing up to 2 seconds, then stop.
+        return turnToAngle(START_HEADING_DEGREES, TURN_TIMEOUT_SECONDS);
+    }
+
+    // Turn angles are degrees from the startup yaw reset. Positive turns left.
+    // Example: turnToAngle(90, 2.0) gives the turn up to two seconds.
+    private boolean turnToAngle(double degrees, double timeoutSeconds) {
         if (!opModeIsActive()) {
             return false;
         }
-        showStep(step);
-        return drive.driveFieldRelativeHoldingHeading(forwardPower, TEST_HEADING_DEGREES,
-                MOVE_DURATION_MS, this, this::updateTelemetryDuringMotion);
+        showStep(String.format(Locale.ROOT, "Turn to %.0f degrees", degrees));
+        boolean reachedTarget = drive.turnToAngle(degrees, milliseconds(timeoutSeconds), this,
+                this::updateTelemetryDuringMotion);
+        lastTurnResult = String.format(Locale.ROOT, "Target %.1f°, measured %.1f° (%s)",
+                degrees, drive.getHeadingDegrees(), reachedTarget ? "reached" : "not reached");
+        return reachedTarget;
     }
 
-    private boolean turnAndSettle(int headingDegrees) {
-        for (int attempt = 1; attempt <= MAX_TURN_ATTEMPTS && opModeIsActive(); attempt++) {
-            showStep("Settling before turn");
-            sleep(SETTLE_DURATION_MS);
-            if (!opModeIsActive()) {
-                return false;
-            }
-            showStep("Turn to " + headingDegrees + " degrees (attempt " + attempt + ")");
-            boolean reached = drive.turnToAngle(headingDegrees, TURN_TIMEOUT_MS, this,
-                    this::updateTelemetryDuringMotion);
-            sleep(SETTLE_DURATION_MS);
-            if (reached && opModeIsActive()
-                    && Math.abs(drive.getHeadingDegrees() - headingDegrees)
-                    <= MecanumDrive.TURN_TOLERANCE_DEGREES) {
-                return true;
-            }
+    private enum Direction {
+        FORWARD_LEFT(Math.sqrt(0.5), -Math.sqrt(0.5)), LEFT(0, -1);
+
+        final double forward;
+        final double strafe;
+
+        Direction(double forward, double strafe) {
+            this.forward = forward;
+            this.strafe = strafe;
         }
-        return false;
+    }
+
+    private void move(Direction direction, double power, double seconds) {
+        if (!opModeIsActive()) {
+            return;
+        }
+        showStep(String.format(Locale.ROOT, "Move %s at %.0f%% for %.1f s",
+                direction.name(), power * 100, seconds));
+        drive.driveFieldRelativeForMS(direction.forward * power, direction.strafe * power,
+                0, milliseconds(seconds), this, this::updateTelemetryDuringMotion);
+    }
+
+    private boolean driveFieldBack(double power, double seconds, double headingDegrees) {
+        showStep(String.format(Locale.ROOT, "Move field BACK at %.0f%% for %.1f s",
+                power * 100, seconds));
+        return drive.driveFieldRelativeHoldingHeading(-power, headingDegrees,
+                milliseconds(seconds), this, this::updateTelemetryDuringMotion);
+    }
+
+    private void launchFor(double seconds) {
+        showStep(String.format(Locale.ROOT, "Launch for %.1f s", seconds));
+        launcher.launchForMS(milliseconds(seconds), intake, this, this::updateTelemetryDuringMotion);
     }
 
     private void saveSamples() {
@@ -146,6 +183,8 @@ public class AutoTesting extends LinearOpMode {
     private void updateTelemetry() {
         lastTelemetryTimeNs = System.nanoTime();
         telemetry.addData("Current step", currentStep);
+        telemetry.addData("Last turn", lastTurnResult);
+        launcher.addTelemetry(telemetry);
         double yaw = drive.getHeadingDegrees();
         telemetry.addData("IMU yaw (deg)", yaw);
         if (samples != null) {
@@ -157,5 +196,8 @@ public class AutoTesting extends LinearOpMode {
             samples.append('\n');
         }
         telemetry.update();
+    }
+    private long milliseconds(double seconds) {
+        return Math.max(0, Math.round(seconds * 1000));
     }
 }

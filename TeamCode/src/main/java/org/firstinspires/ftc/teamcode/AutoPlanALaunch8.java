@@ -12,10 +12,19 @@ import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 import java.util.Locale;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"}) // FTC SDK entry point and registered name.
-@Autonomous(name = "AutoPlanAbiobuzz", group = "BioBuzz")
-public class AutoPlanAbiobuzz extends LinearOpMode {
+@Autonomous(name = "AutoPlanALaunch8", group = "BioBuzz")
+public class AutoPlanALaunch8 extends LinearOpMode {
     private static final long TELEMETRY_INTERVAL_NS = 100_000_000L;
-    private static final double BACK_HEADING_DEGREES = -10.0;
+    // Team settings. Power is from 0 to 1. Times are in seconds.
+    private static final double LAUNCH_SECONDS = 7.0;
+    private static final double BACK_HEADING_DEGREES = -15.0;
+    private static final double TURN_TIMEOUT_SECONDS = 2.0;
+    private static final double BACK_POWER = 0.10;
+    private static final double BACK_SECONDS = 1.5;
+    private static final double FORWARD_LEFT_POWER = 0.20;
+    private static final double FORWARD_LEFT_SECONDS = 1.0;
+    private static final double LEFT_POWER = 0.50;
+    private static final double LEFT_SECONDS = 2.0;
     private static final double START_HEADING_DEGREES = 0.0;
 
     private long lastTelemetryTimeNs;
@@ -25,21 +34,35 @@ public class AutoPlanAbiobuzz extends LinearOpMode {
     private String currentStep = "Waiting for Start";
     private String lastTurnResult = "Waiting for first turn";
 
-    // Edit the route here. Power is a fraction from 0 to 1. Durations are in seconds.
+    // After Start, yaw resets to 0 degrees before these seven steps run.
+    // Field-forward points toward the robot's starting left side.
     private boolean runRoute() {
-        launchFor(7.0);
-        if (!turnToAngle(BACK_HEADING_DEGREES, 2.0)) {
+        // 1. Launch for 7 seconds.
+        launchFor(LAUNCH_SECONDS);
+
+        // 2. Turn clockwise to -15 degrees, allowing up to 2 seconds.
+        if (!turnToAngle(BACK_HEADING_DEGREES, TURN_TIMEOUT_SECONDS)) {
             return false;
         }
-        if (!driveFieldBack(0.10, 2.5, BACK_HEADING_DEGREES)) {
+
+        // 3. Drive field-back at 10% power for 1.5 seconds, holding -15 degrees.
+        if (!driveFieldBack(BACK_POWER, BACK_SECONDS, BACK_HEADING_DEGREES)) {
             return false;
         }
-        if (!turnToAngle(START_HEADING_DEGREES, 2.0)) {
+
+        // 4. Turn back to the starting heading, allowing up to 2 seconds.
+        if (!turnToAngle(START_HEADING_DEGREES, TURN_TIMEOUT_SECONDS)) {
             return false;
         }
-        move(Direction.FORWARD_LEFT, 0.20, 1.0);
-        move(Direction.LEFT, 0.50, 2.0);
-        return turnToAngle(START_HEADING_DEGREES, 2.0);
+
+        // 5. Drive field-forward-left at 20% power for 1 second.
+        move(Direction.FORWARD_LEFT, FORWARD_LEFT_POWER, FORWARD_LEFT_SECONDS);
+
+        // 6. Drive field-left at 50% power for 2 seconds.
+        move(Direction.LEFT, LEFT_POWER, LEFT_SECONDS);
+
+        // 7. Turn back to the starting heading, allowing up to 2 seconds, then stop.
+        return turnToAngle(START_HEADING_DEGREES, TURN_TIMEOUT_SECONDS);
     }
 
     // Turn angles are degrees from the startup yaw reset. Positive turns left.
