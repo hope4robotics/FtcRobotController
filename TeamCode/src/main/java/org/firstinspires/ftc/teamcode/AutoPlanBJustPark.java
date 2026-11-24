@@ -6,10 +6,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 @Autonomous(name = "AutoPlanBJustPark", group = "BioBuzz")
 public class AutoPlanBJustPark extends AutoParkRoute {
     // Team settings. Power is from 0 to 1. Times are in seconds.
-    private static final double RIGHT_POWER = 0.50;
-    private static final double RIGHT_SECONDS = 1.0;
-    private static final double BACK_POWER = 0.50;
-    private static final double BACK_SECONDS = 0.5;
+    private static final double RIGHT_POWER = 0.25;
+    private static final double RIGHT_SECONDS = 0.5;
+    private static final double BACK_POWER = 0.25;
+    private static final double BACK_SECONDS = 0.25;
 
     public AutoPlanBJustPark() {
         super(true, false);
