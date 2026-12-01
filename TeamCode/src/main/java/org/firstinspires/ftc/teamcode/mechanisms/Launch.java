@@ -34,8 +34,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Launch {
-    private static final int TARGET_VELOCITY = 1350; // Encoder ticks per second
-    private static final int MIN_FEED_VELOCITY = 1325;
+    private static final int TARGET_VELOCITY = 1325; // Encoder ticks per second
+    private static final int MIN_FEED_VELOCITY = 1300;
 
     private DcMotorEx launcher;
     private CRServo windmillServo;

@@ -20,7 +20,7 @@ public class AutoPlanALaunch8 extends LinearOpMode {
     private static final double BACK_HEADING_DEGREES = -15.0;
     private static final double TURN_TIMEOUT_SECONDS = 2.0;
     private static final double BACK_POWER = 0.10;
-    private static final double BACK_SECONDS = 1.5;
+    private static final double BACK_SECONDS = 0.75;
     private static final double FORWARD_LEFT_POWER = 0.20;
     private static final double FORWARD_LEFT_SECONDS = 1.0;
     private static final double LEFT_POWER = 0.50;
