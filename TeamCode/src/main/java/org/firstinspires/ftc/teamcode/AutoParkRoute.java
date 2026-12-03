@@ -35,14 +35,26 @@ abstract class AutoParkRoute extends LinearOpMode {
             return;
         }
         drive.resetHeading();
-        runRoute();
+        try {
+            runRoute();
+        } finally {
+            drive.drive(0, 0, 0);
+            if (launchBeforeParking) {
+                launcher.launch(false);
+                intake.intakeOff();
+            }
+        }
         showStep(isStopRequested() ? "Stopped" : "Park route complete");
     }
 
     protected abstract void runRoute();
 
     protected enum Direction {
-        RIGHT(0, 1), BACK(-1, 0), LEFT(0, -1), FORWARD(1, 0), FORWARD_LEFT(Math.sqrt(0.5), -Math.sqrt(0.5)), FORWARD_RIGHT(Math.sqrt(0.5), -Math.sqrt(-0.5)),BACK_LEFT(Math.sqrt(-0.5), -Math.sqrt(0.5)),BACK_RIGHT(Math.sqrt(0.5), -Math.sqrt(-0.5));
+        RIGHT(0, 1), BACK(-1, 0), LEFT(0, -1), FORWARD(1, 0),
+        FORWARD_LEFT(Math.sqrt(0.5), -Math.sqrt(0.5)),
+        FORWARD_RIGHT(Math.sqrt(0.5), Math.sqrt(0.5)),
+        BACK_LEFT(-Math.sqrt(0.5), -Math.sqrt(0.5)),
+        BACK_RIGHT(-Math.sqrt(0.5), Math.sqrt(0.5));
 
         final double forward;
         final double strafe;
@@ -69,6 +81,19 @@ abstract class AutoParkRoute extends LinearOpMode {
             showStep(String.format("Launch for %.1f s", seconds));
             launcher.launchForMS(Math.max(0, Math.round(seconds * 1000)), intake, this);
         }
+    }
+
+    /** Turns to startup-relative yaw in degrees. Positive turns left. Timeout is in seconds. */
+    protected final boolean turnToAngle(double degrees, double timeoutSeconds) {
+        if (!opModeIsActive()) {
+            return false;
+        }
+        showStep(String.format("Turn to %.0f degrees", degrees));
+        boolean reached = drive.turnToAngle(degrees,
+                Math.max(0, Math.round(timeoutSeconds * 1000)), this);
+        showStep(String.format("Turn to %.0f degrees: %s", degrees,
+                reached ? "reached" : "interrupted or timed out"));
+        return reached;
     }
 
     private void showStep(String step) {

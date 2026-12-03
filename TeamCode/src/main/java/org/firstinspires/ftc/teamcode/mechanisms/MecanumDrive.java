@@ -22,7 +22,10 @@ public class MecanumDrive {
 
     public static final double TURN_TOLERANCE_DEGREES = 2.0;
     private static final double TURN_POWER_PER_DEGREE = 0.02;
-    private static final double MAX_TURN_POWER = 0.5;
+    private static final double MAX_TURN_POWER = 0.35;
+    private static final double TURN_DAMPING_PER_DEGREE_PER_SECOND = 0.003;
+    private static final double TURN_SETTLED_SPEED_DEGREES_PER_SECOND = 5.0;
+    private static final double TURN_SETTLE_MS = 150;
 
     // Declare OpMode members.
     private DcMotor frontLeftMotor = null;
@@ -193,6 +196,7 @@ public class MecanumDrive {
     public boolean turnToAngle(double targetAngleDegrees, long timeoutMs, LinearOpMode opMode,
                                Runnable onDriveUpdate) {
         ElapsedTime timer = new ElapsedTime();
+        double settledSinceMs = -1;
         try {
             while (opMode.opModeIsActive() && timer.milliseconds() < timeoutMs) {
                 double yawDegrees = getHeadingDegrees();
@@ -200,12 +204,26 @@ public class MecanumDrive {
                     return false;
                 }
                 double errorDegrees = AngleUnit.normalizeDegrees(targetAngleDegrees - yawDegrees);
-                if (Math.abs(errorDegrees) <= TURN_TOLERANCE_DEGREES) {
-                    return true;
+                double yawSpeed = imu.getRobotAngularVelocity(AngleUnit.DEGREES).zRotationRate;
+                if (!Double.isFinite(yawSpeed)) {
+                    return false;
+                }
+                boolean onTarget = Math.abs(errorDegrees) <= TURN_TOLERANCE_DEGREES;
+                if (onTarget && Math.abs(yawSpeed) <= TURN_SETTLED_SPEED_DEGREES_PER_SECOND) {
+                    if (settledSinceMs < 0) {
+                        settledSinceMs = timer.milliseconds();
+                    }
+                    if (timer.milliseconds() - settledSinceMs >= TURN_SETTLE_MS) {
+                        return true;
+                    }
+                } else {
+                    settledSinceMs = -1;
                 }
 
                 // Positive drive rotation is clockwise, opposite positive IMU yaw.
-                double rotate = Range.clip(-errorDegrees * TURN_POWER_PER_DEGREE,
+                double rotate = Range.clip(
+                        -errorDegrees * TURN_POWER_PER_DEGREE
+                                + yawSpeed * TURN_DAMPING_PER_DEGREE_PER_SECOND,
                         -MAX_TURN_POWER, MAX_TURN_POWER);
                 drive(0, 0, rotate);
                 onDriveUpdate.run();

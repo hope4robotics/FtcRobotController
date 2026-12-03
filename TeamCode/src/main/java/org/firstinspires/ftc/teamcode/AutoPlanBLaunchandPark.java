@@ -4,15 +4,15 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 @SuppressWarnings("unused") // Discovered by the FTC SDK through @Autonomous.
 @Autonomous(name = "AutoPlanBLaunchandPark", preselectTeleOp = "BioBuzzFieldOriented", group = "BioBuzz")
-public class AutoPlanBJustPark extends AutoParkRoute {
+public class AutoPlanBLaunchandPark extends AutoParkRoute {
     // Team settings. Power is from 0 to 1. Times are in seconds.
     private static final double RIGHT_POWER = 0.25;
     private static final double RIGHT_SECONDS = 0.5;
     private static final double BACK_POWER = 0.25;
     private static final double BACK_SECONDS = 0.25;
 
-    public AutoPlanBJustPark() {
-        super(true, false);
+    public AutoPlanBLaunchandPark() {
+        super(true, true);
     }
 
     @Override
@@ -26,9 +26,20 @@ public class AutoPlanBJustPark extends AutoParkRoute {
         launchFor(7.0);
 
         // 3. Drive field-left at 50% power for 1 second.
-        move(Direction.LEFT, 0.5, 1);
+        move(Direction.RIGHT, 0.75, 0.3);
+
+        sleep(500);
+
+        turnToAngle(180,2);
+
+        sleep(500);
 
         // 4. Drive field-back at 50% power for 0.5 seconds, then stop.
-        move(Direction.FORWARD, BACK_POWER, BACK_SECONDS);
+        move(Direction.BACK, 0.70, 1);
+
+        sleep(500);
+
+        turnToAngle(180,1);
+
     }
 }
