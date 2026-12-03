@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 import java.util.Locale;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"}) // FTC SDK entry point and registered name.
-@Autonomous(name = "AutoPlanALaunch8", group = "BioBuzz")
+@Autonomous(name = "AutoPlanALaunch8",preselectTeleOp = "BioBuzzFieldOriented", group = "BioBuzz")
 public class AutoPlanALaunch8 extends LinearOpMode {
     private static final long TELEMETRY_INTERVAL_NS = 100_000_000L;
     // Team settings. Power is from 0 to 1. Times are in seconds.
@@ -158,6 +158,7 @@ public class AutoPlanALaunch8 extends LinearOpMode {
     }
 
     private long milliseconds(double seconds) {
-        return Math.max(0, Math.round(seconds * 1000));
+        long max = Math.max(0, Math.round(seconds * 1000));
+        return max;
     }
 }

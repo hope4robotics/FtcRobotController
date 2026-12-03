@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 @SuppressWarnings("unused") // Discovered by the FTC SDK through @Autonomous.
-@Autonomous(name = "AutoPlanBJustPark", group = "BioBuzz")
+@Autonomous(name = "AutoPlanBLaunchandPark", preselectTeleOp = "BioBuzzFieldOriented", group = "BioBuzz")
 public class AutoPlanBJustPark extends AutoParkRoute {
     // Team settings. Power is from 0 to 1. Times are in seconds.
     private static final double RIGHT_POWER = 0.25;
@@ -17,10 +17,18 @@ public class AutoPlanBJustPark extends AutoParkRoute {
 
     @Override
     protected void runRoute() {
-        // 1. Drive field-right at 50% power for 1 second.
-        move(Direction.RIGHT, RIGHT_POWER, RIGHT_SECONDS);
 
-        // 2. Drive field-back at 50% power for 0.5 seconds, then stop.
-        move(Direction.BACK, BACK_POWER, BACK_SECONDS);
+
+        // 1. sleep for 15 seconds.
+        sleep(15000);
+
+       // 2.launch for 7 seconds.
+        launchFor(7.0);
+
+        // 3. Drive field-left at 50% power for 1 second.
+        move(Direction.LEFT, 0.5, 1);
+
+        // 4. Drive field-back at 50% power for 0.5 seconds, then stop.
+        move(Direction.FORWARD, BACK_POWER, BACK_SECONDS);
     }
 }

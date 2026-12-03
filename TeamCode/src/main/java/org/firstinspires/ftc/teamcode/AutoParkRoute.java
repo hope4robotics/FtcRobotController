@@ -42,7 +42,7 @@ abstract class AutoParkRoute extends LinearOpMode {
     protected abstract void runRoute();
 
     protected enum Direction {
-        RIGHT(0, 1), BACK(-1, 0), LEFT(0, -1), FORWARD(1, 0), AHEAD(1, 0);
+        RIGHT(0, 1), BACK(-1, 0), LEFT(0, -1), FORWARD(1, 0), FORWARD_LEFT(Math.sqrt(0.5), -Math.sqrt(0.5)), FORWARD_RIGHT(Math.sqrt(0.5), -Math.sqrt(-0.5)),BACK_LEFT(Math.sqrt(-0.5), -Math.sqrt(0.5)),BACK_RIGHT(Math.sqrt(0.5), -Math.sqrt(-0.5));
 
         final double forward;
         final double strafe;
