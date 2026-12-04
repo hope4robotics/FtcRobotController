@@ -35,10 +35,15 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Launch {
     private static final int TARGET_VELOCITY = 1325; // Encoder ticks per second
-    private static final int MIN_FEED_VELOCITY = 1300;
+    private static final double FEED_SPEED_TOLERANCE = 35; // Encoder ticks per second
+
+    private static final double FEED_SETTLE_MS = 100;
 
     private DcMotorEx launcher;
     private CRServo windmillServo;
+    private final ElapsedTime feedSettleTimer = new ElapsedTime();
+    private boolean speedInRange;
+    private boolean feeding;
 
     public void init(HardwareMap hwMap) {
         launcher = hwMap.get(DcMotorEx.class, "launcher");
@@ -46,7 +51,7 @@ public class Launch {
 
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(45, 5, 0, 12.5));
+                new PIDFCoefficients(40, 0, 0, 12.5));
         windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
         launch(false);
     }
@@ -58,7 +63,14 @@ public class Launch {
     public boolean launch(boolean requested) {
         launcher.setVelocity(requested ? TARGET_VELOCITY : 0);
 
-        boolean feeding = requested && launcher.getVelocity() > MIN_FEED_VELOCITY;
+        double velocity = launcher.getVelocity();
+        boolean inRange = requested && Double.isFinite(velocity)
+                && Math.abs(velocity - TARGET_VELOCITY) <= FEED_SPEED_TOLERANCE;
+        if (!inRange || !speedInRange) {
+            feedSettleTimer.reset();
+        }
+        speedInRange = inRange;
+        feeding = inRange && feedSettleTimer.milliseconds() >= FEED_SETTLE_MS;
         windmillServo.setPower(feeding ? 1.0 : 0.0);
         return feeding;
     }
@@ -66,6 +78,9 @@ public class Launch {
     public void addTelemetry(Telemetry telemetry) {
         double launcherPower = launcher.getPower();
         double launcherVelocity = launcher.getVelocity();
+        telemetry.addData("Launcher target (ticks/s)", TARGET_VELOCITY);
+        telemetry.addData("Launcher error (ticks/s)", "%.0f", TARGET_VELOCITY - launcherVelocity);
+        telemetry.addData("Launcher feeder", feeding ? "Feeding" : "Waiting");
         telemetry.addData("Launcher power (SDK)", "%.2f", launcherPower);
         telemetry.addData("Launcher speed (ticks/s)", "%.0f", launcherVelocity);
     }
